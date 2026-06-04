@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1e293b">
+<title>Grille Scoring Immobilier · Marseille</title>
+<style>
+  :root{
+    --a:#dc2626; --a-soft:#fee2e2; --a-bd:#fca5a5;
+    --b:#16a34a; --b-soft:#dcfce7; --b-bd:#86efac;
+    --c:#d97706; --c-soft:#fef3c7; --c-bd:#fcd34d;
+    --d:#2563eb; --d-soft:#dbeafe; --d-bd:#93c5fd;
+    --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+    --bg:#f1f5f9; --card:#ffffff;
+    --shadow:0 1px 3px rgba(15,23,42,.08),0 1px 2px rgba(15,23,42,.06);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--ink);
+    font-size:16px; line-height:1.45;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  /* ---------- Top bar : progression + score ---------- */
+  #topbar{
+    position:sticky; top:0; z-index:50;
+    background:var(--card); box-shadow:var(--shadow);
+    padding-top:env(safe-area-inset-top);
+  }
+  #progwrap{height:6px; background:var(--line); width:100%;}
+  #prog{height:100%; width:0%;
+    background:linear-gradient(90deg,var(--a),var(--b),var(--c),var(--d));
+    transition:width .3s ease;}
+  #topinfo{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 16px;
+  }
+  #stepmeta{font-size:13px; color:var(--muted); font-weight:600;}
+  #scorebox{
+    display:flex; align-items:baseline; gap:4px;
+    font-weight:800;
+  }
+  #scorebox .val{font-size:22px;}
+  #scorebox .max{font-size:13px; color:var(--muted); font-weight:600;}
+  #axisbar{
+    display:flex; gap:6px; padding:0 16px 10px;
+  }
+  .axchip{
+    flex:1; text-align:center; border-radius:8px; padding:4px 2px;
+    font-size:11px; font-weight:700; color:#fff;
+  }
+  .axchip small{display:block; font-weight:600; font-size:10px; opacity:.9;}
+  .axchip.A{background:var(--a);} .axchip.B{background:var(--b);}
+  .axchip.C{background:var(--c);} .axchip.D{background:var(--d);}
+
+  /* ---------- Content ---------- */
+  #app{max-width:560px; margin:0 auto; padding:16px 16px 120px;}
+  .screen{animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+  .kicker{font-size:12px; font-weight:800; letter-spacing:.5px; text-transform:uppercase; margin:0 0 6px;}
+  .kicker.A{color:var(--a);} .kicker.B{color:var(--b);}
+  .kicker.C{color:var(--c);} .kicker.D{color:var(--d);}
+  h1{font-size:24px; margin:0 0 4px; line-height:1.2;}
+  h2{font-size:20px; margin:0 0 18px; line-height:1.25;}
+  .lead{color:var(--muted); font-size:14px; margin:0 0 20px;}
+
+  /* ---------- Identification form ---------- */
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:13px; font-weight:700; color:var(--ink); margin-bottom:6px;}
+  .field input, .field select{
+    width:100%; min-height:50px; padding:0 14px;
+    font-size:16px; border:1.5px solid var(--line); border-radius:12px;
+    background:#fff; color:var(--ink); appearance:none;
+  }
+  .field input:focus, .field select:focus{outline:none; border-color:var(--d); box-shadow:0 0 0 3px var(--d-soft);}
+  .row{display:flex; gap:10px;}
+  .row .field{flex:1;}
+  .dpe-grid{display:flex; gap:6px; flex-wrap:wrap;}
+  .dpe-btn{
+    flex:1; min-width:40px; min-height:50px; border-radius:12px;
+    border:1.5px solid var(--line); background:#fff; font-weight:800; font-size:17px;
+    color:var(--ink); cursor:pointer;
+  }
+  .dpe-btn.sel{color:#fff; border-color:transparent;}
+  .dpe-A{--x:#16a34a;} .dpe-B{--x:#65a30d;} .dpe-C{--x:#ca8a04;}
+  .dpe-D{--x:#d97706;} .dpe-E{--x:#ea580c;} .dpe-F{--x:#dc2626;} .dpe-G{--x:#991b1b;}
+  .dpe-btn.sel{background:var(--x);}
+
+  /* ---------- Criterion options ---------- */
+  .opts{display:flex; flex-direction:column; gap:12px;}
+  .opt{
+    display:flex; align-items:center; gap:14px;
+    min-height:64px; padding:12px 16px;
+    border:1.5px solid var(--line); border-radius:14px;
+    background:#fff; cursor:pointer; text-align:left; width:100%;
+    transition:transform .08s ease, border-color .15s, background .15s;
+  }
+  .opt:active{transform:scale(.985);}
+  .opt .pts{
+    flex:0 0 46px; height:46px; border-radius:11px;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:18px; color:#fff;
+  }
+  .opt .lbl{flex:1; font-size:16px; font-weight:600; line-height:1.25;}
+  .opt .tick{flex:0 0 22px; color:transparent; font-size:20px; font-weight:800;}
+  .opt.sel{border-width:2px;}
+  /* axis-colored states */
+  .A .opt .pts{background:var(--a);} .A .opt.sel{border-color:var(--a); background:var(--a-soft);} .A .opt.sel .tick{color:var(--a);}
+  .B .opt .pts{background:var(--b);} .B .opt.sel{border-color:var(--b); background:var(--b-soft);} .B .opt.sel .tick{color:var(--b);}
+  .C .opt .pts{background:var(--c);} .C .opt.sel{border-color:var(--c); background:var(--c-soft);} .C .opt.sel .tick{color:var(--c);}
+  .D .opt .pts{background:var(--d);} .D .opt.sel{border-color:var(--d); background:var(--d-soft);} .D .opt.sel .tick{color:var(--d);}
+
+  /* ---------- Alert ---------- */
+  .alert{
+    border-radius:12px; padding:12px 14px; font-size:14px; font-weight:600;
+    margin-bottom:18px; display:flex; gap:10px; align-items:flex-start;
+  }
+  .alert.red{background:var(--a-soft); border:1.5px solid var(--a-bd); color:#991b1b;}
+  .alert .ic{font-size:18px;}
+
+  /* ---------- Recap ---------- */
+  .axgrid{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:18px 0;}
+  .axcard{border-radius:14px; padding:14px; color:#fff;}
+  .axcard.A{background:var(--a);} .axcard.B{background:var(--b);}
+  .axcard.C{background:var(--c);} .axcard.D{background:var(--d);}
+  .axcard .name{font-size:12px; font-weight:700; opacity:.95;}
+  .axcard .num{font-size:30px; font-weight:800; line-height:1.1; margin-top:2px;}
+  .axcard .num small{font-size:14px; opacity:.85; font-weight:600;}
+  .axcard .meter{height:6px; background:rgba(255,255,255,.35); border-radius:4px; margin-top:8px; overflow:hidden;}
+  .axcard .meter i{display:block; height:100%; background:#fff;}
+
+  .totalcard{
+    text-align:center; border-radius:16px; padding:22px; color:#fff; margin:6px 0 16px;
+  }
+  .totalcard .t-lbl{font-size:13px; font-weight:700; opacity:.92; text-transform:uppercase; letter-spacing:.5px;}
+  .totalcard .t-num{font-size:46px; font-weight:800; line-height:1;}
+  .totalcard .t-num small{font-size:18px; opacity:.85;}
+  .totalcard .t-verdict{font-size:18px; font-weight:800; margin-top:6px;}
+
+  .v-red{background:#dc2626;} .v-orange{background:#ea580c;}
+  .v-blue{background:#2563eb;} .v-gold{background:linear-gradient(135deg,#b8860b,#d4af37,#f4d03f); color:#3a2c00;}
+
+  .recap-list{margin-top:10px;}
+  .recap-ax-title{font-size:13px; font-weight:800; margin:16px 0 8px; padding-bottom:4px; border-bottom:2px solid;}
+  .recap-ax-title.A{color:var(--a); border-color:var(--a-bd);}
+  .recap-ax-title.B{color:var(--b); border-color:var(--b-bd);}
+  .recap-ax-title.C{color:var(--c); border-color:var(--c-bd);}
+  .recap-ax-title.D{color:var(--d); border-color:var(--d-bd);}
+  .recap-row{display:flex; align-items:flex-start; gap:10px; padding:7px 0; border-bottom:1px solid var(--line); font-size:14px;}
+  .recap-row .rp{flex:0 0 34px; height:26px; border-radius:7px; color:#fff; font-weight:800; font-size:13px; display:flex; align-items:center; justify-content:center;}
+  .recap-row.A .rp{background:var(--a);} .recap-row.B .rp{background:var(--b);}
+  .recap-row.C .rp{background:var(--c);} .recap-row.D .rp{background:var(--d);}
+  .recap-row .rc{flex:1;}
+  .recap-row .rc b{display:block; font-weight:700;}
+  .recap-row .rc span{color:var(--muted); font-size:13px;}
+
+  .save-area{margin-top:22px;}
+  .urlcfg{font-size:13px;}
+  .urlcfg summary{cursor:pointer; font-weight:700; color:var(--muted); padding:8px 0;}
+  .urlcfg input{width:100%; min-height:46px; padding:0 12px; border:1.5px solid var(--line); border-radius:10px; font-size:14px; margin-top:6px;}
+  #savemsg{margin-top:12px; font-size:14px; font-weight:600; text-align:center; min-height:20px;}
+
+  /* ---------- Bottom nav ---------- */
+  #nav{
+    position:fixed; left:0; right:0; bottom:0; z-index:50;
+    background:var(--card); border-top:1px solid var(--line);
+    display:flex; gap:12px; padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+    max-width:560px; margin:0 auto;
+  }
+  .btn{
+    flex:1; min-height:52px; border-radius:14px; border:none;
+    font-size:16px; font-weight:800; cursor:pointer;
+  }
+  .btn:disabled{opacity:.4;}
+  .btn-prev{background:var(--line); color:var(--ink); flex:0 0 110px;}
+  .btn-next{background:var(--ink); color:#fff;}
+  .btn-save{background:var(--b); color:#fff; width:100%; min-height:56px; font-size:18px;}
+  .btn-restart{background:var(--line); color:var(--ink); width:100%; min-height:48px; margin-top:10px;}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div id="progwrap"><div id="prog"></div></div>
+  <div id="topinfo">
+    <div id="stepmeta">Étape 1 / 22</div>
+    <div id="scorebox"><span class="val" id="scoreVal">0</span><span class="max">/ 200</span></div>
+  </div>
+  <div id="axisbar">
+    <div class="axchip A">A <small id="axA">0/50</small></div>
+    <div class="axchip B">B <small id="axB">0/50</small></div>
+    <div class="axchip C">C <small id="axC">0/50</small></div>
+    <div class="axchip D">D <small id="axD">0/50</small></div>
+  </div>
+</div>
+
+<div id="app"></div>
+
+<div id="nav">
+  <button class="btn btn-prev" id="btnPrev" onclick="go(-1)">← Précédent</button>
+  <button class="btn btn-next" id="btnNext" onclick="go(1)">Suivant →</button>
+</div>
+
+<script>
+/* =================== DONNÉES =================== */
+const AXES = {
+  A:{name:"Décote & Opportunité", color:"A"},
+  B:{name:"Emplacement", color:"B"},
+  C:{name:"Travaux & Praticité", color:"C"},
+  D:{name:"Potentiel & Revente", color:"D"}
+};
+
+const IDENT_FIELDS = [
+  {k:"date", label:"Date", type:"date"},
+  {k:"adresse", label:"Adresse", type:"text", ph:"N° et rue"},
+  {k:"quartier", label:"Quartier", type:"text", ph:"ex. Le Camas, La Plaine…"},
+  {k:"surfaceHab", label:"Surface hab. (m²)", type:"number", ph:"0", half:true},
+  {k:"terrain", label:"Terrain (m²)", type:"number", ph:"0", half:true},
+  {k:"prixAffiche", label:"Prix affiché (€)", type:"number", ph:"0"},
+  {k:"valeurReno", label:"Valeur post-réno (€)", type:"number", ph:"0"},
+  {k:"travaux", label:"Travaux estimés (€)", type:"number", ph:"0"},
+  {k:"dureeMarche", label:"Durée marché (mois)", type:"number", ph:"0", half:true},
+  {k:"annee", label:"Année construction", type:"number", ph:"ex. 1950", half:true},
+  {k:"source", label:"Source / Agent", type:"text", ph:"Agence, particulier…"}
+];
+
+// Critères : axe, code, titre, options [score, libellé]
+const CRITERIA = [
+  {ax:"A", code:"A1", title:"Écart prix achat vs valeur post-réno", o:[[2,"< 10%"],[5,"10-20%"],[7,"20-30%"],[10,"> 30%"]]},
+  {ax:"A", code:"A2", title:"Durée marché + baisses de prix", o:[[2,"< 1 mois"],[5,"1-3 mois"],[7,"3-6 mois"],[10,"> 6 mois ou 2 baisses"]]},
+  {ax:"A", code:"A3", title:"Profil vendeur", o:[[2,"Standard"],[7,"Succession"],[7,"Divorce"],[10,"Mutation"]]},
+  {ax:"A", code:"A4", title:"Signaux vendeur visibles", o:[[2,"Aucun signal"],[5,"Légère fatigue"],[7,"Bien négligé ou ouvert"],[10,"Abandon ou succession visible"]]},
+  {ax:"A", code:"A5", title:"Marge négo anticipée", o:[[2,"0-3%"],[5,"3-7%"],[7,"7-12%"],[10,"> 12%"]]},
+
+  {ax:"B", code:"B1", title:"Quartier : valeur + évolution", o:[[2,"Peu prisé"],[5,"Bon"],[7,"Très bon"],[10,"Premium"]]},
+  {ax:"B", code:"B2", title:"Rue : micro-localisation & bruit", o:[[2,"Axe passant"],[5,"Rue ordinaire"],[8,"Rue calme"],[10,"Impasse ou cour"]]},
+  {ax:"B", code:"B3", title:"Exposition + luminosité + vis-à-vis", o:[[2,"Nord + vis-à-vis direct"],[5,"Est ou Ouest simple"],[8,"Traversant E/O · N/S · NE/SO"],[10,"Traversant + vue mer"]]},
+  {ax:"B", code:"B4", title:"Commerces + écoles à pied (5 min)", o:[[2,"Rien"],[5,"Un des deux"],[8,"Les deux"],[10,"+ marché"]]},
+  {ax:"B", code:"B5", title:"Transports (métro 5-10 min)", o:[[2,"Aucun"],[5,"Bus"],[7,"Tram"],[10,"Métro direct"]]},
+
+  {ax:"C", code:"C1", title:"Nature des travaux : risque technique", o:[[2,"Structure ou fondations"],[5,"Toiture lourde"],[8,"Second œuvre"],[10,"Cosmétique · cuisine/SDB"]]},
+  {ax:"C", code:"C2", title:"Coût travaux estimé par m²", o:[[2,"> 2000 €"],[5,"1500-2000 €"],[8,"1000-1500 €"],[10,"< 1000 €"]]},
+  {ax:"C", code:"C3", title:"Garage / stationnement", o:[[2,"Absent"],[5,"Voie publique"],[8,"Box inclus"],[10,"Double garage"]]},
+  {ax:"C", code:"C4", title:"Habitable pendant travaux", o:[[2,"Non"],[5,"Partiellement"],[8,"Oui avec phasage"],[10,"Oui facilement"]]},
+  {ax:"C", code:"C5", title:"DPE actuel : aides + décote", o:[[3,"A ou B"],[5,"C ou D"],[7,"E"],[10,"F ou G · MaPrimeRénov"]]},
+
+  {ax:"D", code:"D1", title:"Plus-value brute potentielle", o:[[2,"< 100 K€"],[5,"100-200 K€"],[8,"200-300 K€"],[10,"> 300 K€"]]},
+  {ax:"D", code:"D2", title:"Rareté après rénovation", o:[[2,"Standard"],[5,"Rare"],[8,"Très rare"],[10,"Unique sur le secteur"]]},
+  {ax:"D", code:"D3", title:"Optimisation plan : m² utiles gagnés", o:[[2,"0 m²"],[5,"5-10 m²"],[8,"10-20 m²"],[10,"> 20 m²"]]},
+  {ax:"D", code:"D4", title:"Cible acheteurs à la revente", o:[[2,"Étroite"],[5,"Correcte"],[8,"Large"],[10,"Très large"]]},
+  {ax:"D", code:"D5", title:"Potentiel DPE post-réno", o:[[2,"Impossible"],[5,"B atteignable mais coûteux"],[7,"D-E vers B atteignable"],[10,"F-G vers B · MaPrimeRénov"]]}
+];
+
+const TOTAL_STEPS = 2 + CRITERIA.length; // 1 ident + 20 critères + 1 recap = 22
+
+/* =================== ÉTAT =================== */
+let step = 0; // 0 = ident, 1..20 = critères, 21 = recap
+const state = {
+  ident:{},
+  dpe:"",          // DPE du bien (identification)
+  answers:{}       // code -> index option choisie
+};
+
+/* =================== SCORES =================== */
+function axisScore(ax){
+  let s = 0;
+  CRITERIA.forEach(c=>{
+    if(c.ax===ax){
+      const i = state.answers[c.code];
+      if(i!=null) s += c.o[i][0];
+    }
+  });
+  return s;
+}
+function totalScore(){ return axisScore("A")+axisScore("B")+axisScore("C")+axisScore("D"); }
+
+function verdict(t){
+  if(t < 120) return {label:"Éliminatoire", cls:"v-red"};
+  if(t <= 150) return {label:"À creuser", cls:"v-orange"};
+  if(t <= 170) return {label:"Candidat sérieux", cls:"v-blue"};
+  return {label:"Pépite", cls:"v-gold"};
+}
+
+/* =================== TOP BAR =================== */
+function refreshTop(){
+  document.getElementById("prog").style.width = ((step)/(TOTAL_STEPS-1)*100)+"%";
+  document.getElementById("stepmeta").textContent = "Étape "+(step+1)+" / "+TOTAL_STEPS;
+  document.getElementById("scoreVal").textContent = totalScore();
+  document.getElementById("axA").textContent = axisScore("A")+"/50";
+  document.getElementById("axB").textContent = axisScore("B")+"/50";
+  document.getElementById("axC").textContent = axisScore("C")+"/50";
+  document.getElementById("axD").textContent = axisScore("D")+"/50";
+}
+
+/* =================== RENDU =================== */
+const app = document.getElementById("app");
+
+function render(){
+  if(step===0) renderIdent();
+  else if(step>=1 && step<=CRITERIA.length) renderCriterion(step-1);
+  else renderRecap();
+  refreshTop();
+  refreshNav();
+  window.scrollTo(0,0);
+}
+
+function esc(s){return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+function renderIdent(){
+  let h = `<div class="screen">
+    <p class="kicker D">Étape 1 · Le bien</p>
+    <h1>Identification du bien</h1>
+    <p class="lead">Renseigne les informations de base. Aucune n'est obligatoire pour avancer.</p>`;
+  // grouper les champs half côte à côte
+  for(let i=0;i<IDENT_FIELDS.length;i++){
+    const f = IDENT_FIELDS[i];
+    if(f.half && IDENT_FIELDS[i+1] && IDENT_FIELDS[i+1].half){
+      const g = IDENT_FIELDS[i+1];
+      h += `<div class="row">${fieldHTML(f)}${fieldHTML(g)}</div>`;
+      i++;
+    } else {
+      h += fieldHTML(f);
+    }
+  }
+  // DPE
+  h += `<div class="field"><label>DPE du bien</label><div class="dpe-grid">`;
+  ["A","B","C","D","E","F","G"].forEach(l=>{
+    h += `<button type="button" class="dpe-btn dpe-${l} ${state.dpe===l?'sel':''}" onclick="setDPE('${l}')">${l}</button>`;
+  });
+  h += `</div></div></div>`;
+  app.innerHTML = h;
+
+  // bind inputs
+  IDENT_FIELDS.forEach(f=>{
+    const el = document.getElementById("id_"+f.k);
+    if(el) el.addEventListener("input", e=>{ state.ident[f.k]=e.target.value; });
+  });
+}
+function fieldHTML(f){
+  const v = esc(state.ident[f.k]||"");
+  return `<div class="field"><label for="id_${f.k}">${f.label}</label>
+    <input id="id_${f.k}" type="${f.type}" inputmode="${f.type==='number'?'numeric':'text'}"
+      placeholder="${f.ph||''}" value="${v}"></div>`;
+}
+function setDPE(l){ state.dpe = (state.dpe===l? "" : l); renderIdent(); refreshTop(); }
+
+function renderCriterion(ci){
+  const c = CRITERIA[ci];
+  const ax = AXES[c.ax];
+  const chosen = state.answers[c.code];
+  let h = `<div class="screen ${c.ax}">
+    <p class="kicker ${c.ax}">${c.code} · Axe ${c.ax} — ${ax.name}</p>
+    <h2>${c.title}</h2>
+    <div class="opts">`;
+  c.o.forEach((opt,idx)=>{
+    h += `<button type="button" class="opt ${chosen===idx?'sel':''}" onclick="choose('${c.code}',${idx})">
+      <span class="pts">${opt[0]}</span>
+      <span class="lbl">${opt[1]}</span>
+      <span class="tick">✓</span>
+    </button>`;
+  });
+  h += `</div></div>`;
+  app.innerHTML = h;
+}
+
+function choose(code, idx){
+  state.answers[code] = idx;
+  // feedback visuel + avance auto courte
+  render();
+  setTimeout(()=>{ if(step>=1 && step<=CRITERIA.length) go(1); }, 230);
+}
+
+function renderRecap(){
+  const sA=axisScore("A"), sB=axisScore("B"), sC=axisScore("C"), sD=axisScore("D");
+  const t = sA+sB+sC+sD;
+  const v = verdict(t);
+  let h = `<div class="screen"><p class="kicker D">Étape 22 · Bilan</p><h1>Récapitulatif</h1>`;
+
+  // STOP AUTOMATIQUE
+  if(sA < 25 || sB < 30){
+    let reasons = [];
+    if(sA<25) reasons.push("Axe A (décote) &lt; 25");
+    if(sB<30) reasons.push("Axe B (emplacement) &lt; 30");
+    h += `<div class="alert red"><span class="ic">⛔</span>
+      <span><b>Signal d'arrêt</b> — ${reasons.join(" · ")}.
+      Le bien présente une faiblesse structurelle. À examiner avec prudence avant d'aller plus loin.</span></div>`;
+  }
+
+  // axes
+  const axDef=[["A",sA],["B",sB],["C",sC],["D",sD]];
+  h += `<div class="axgrid">`;
+  axDef.forEach(([k,s])=>{
+    h += `<div class="axcard ${k}">
+      <div class="name">Axe ${k} · ${AXES[k].name}</div>
+      <div class="num">${s}<small> / 50</small></div>
+      <div class="meter"><i style="width:${s/50*100}%"></i></div>
+    </div>`;
+  });
+  h += `</div>`;
+
+  // total + verdict
+  h += `<div class="totalcard ${v.cls}">
+    <div class="t-lbl">Score total</div>
+    <div class="t-num">${t}<small> / 200</small></div>
+    <div class="t-verdict">${v.label}</div>
+  </div>`;
+
+  // détail par axe
+  h += `<div class="recap-list">`;
+  ["A","B","C","D"].forEach(ax=>{
+    h += `<div class="recap-ax-title ${ax}">Axe ${ax} — ${AXES[ax].name}</div>`;
+    CRITERIA.filter(c=>c.ax===ax).forEach(c=>{
+      const i = state.answers[c.code];
+      const pts = i!=null? c.o[i][0] : "—";
+      const lib = i!=null? c.o[i][1] : "Non renseigné";
+      h += `<div class="recap-row ${ax}">
+        <span class="rp">${pts}</span>
+        <span class="rc"><b>${c.code} · ${c.title}</b><span>${lib}</span></span>
+      </div>`;
+    });
+  });
+  h += `</div>`;
+
+  // enregistrement
+  const url = localStorage.getItem("gscoring_url")||"";
+  h += `<div class="save-area">
+    <button class="btn btn-save" id="btnSave" onclick="saveData()">💾 Enregistrer</button>
+    <div id="savemsg"></div>
+    <details class="urlcfg" ${url?'':'open'}>
+      <summary>⚙️ Configurer l'URL Google Apps Script</summary>
+      <input id="gsUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(url)}">
+    </details>
+    <button class="btn btn-restart" onclick="restart()">↺ Nouvelle évaluation</button>
+  </div></div>`;
+
+  app.innerHTML = h;
+  const u = document.getElementById("gsUrl");
+  if(u) u.addEventListener("change", e=>localStorage.setItem("gscoring_url", e.target.value.trim()));
+}
+
+/* =================== ENREGISTREMENT =================== */
+function buildPayload(){
+  const sA=axisScore("A"), sB=axisScore("B"), sC=axisScore("C"), sD=axisScore("D");
+  const t=sA+sB+sC+sD;
+  const p = {
+    date: state.ident.date||"",
+    adresse: state.ident.adresse||"",
+    quartier: state.ident.quartier||"",
+    surfaceHab: state.ident.surfaceHab||"",
+    terrain: state.ident.terrain||"",
+    prixAffiche: state.ident.prixAffiche||"",
+    valeurReno: state.ident.valeurReno||"",
+    travaux: state.ident.travaux||"",
+    dureeMarche: state.ident.dureeMarche||"",
+    annee: state.ident.annee||"",
+    dpe: state.dpe||"",
+    source: state.ident.source||"",
+    scoreA: sA, scoreB: sB, scoreC: sC, scoreD: sD,
+    total: t, verdict: verdict(t).label
+  };
+  CRITERIA.forEach(c=>{
+    const i = state.answers[c.code];
+    p[c.code] = i!=null ? (c.o[i][0]+" — "+c.o[i][1]) : "";
+  });
+  return p;
+}
+
+function saveData(){
+  const url = (localStorage.getItem("gscoring_url")||"").trim();
+  const msg = document.getElementById("savemsg");
+  const btn = document.getElementById("btnSave");
+  if(!url){
+    msg.style.color="var(--a)";
+    msg.textContent="⚠️ Configure d'abord l'URL Google Apps Script ci-dessous.";
+    const d=document.querySelector(".urlcfg"); if(d) d.open=true;
+    return;
+  }
+  const payload = buildPayload();
+  msg.style.color="var(--muted)";
+  msg.textContent="Envoi en cours…";
+  btn.disabled=true;
+
+  // Apps Script tolère text/plain → évite le pré-vol CORS
+  fetch(url, {
+    method:"POST",
+    mode:"no-cors",
+    headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body: JSON.stringify(payload)
+  }).then(()=>{
+    msg.style.color="var(--b)";
+    msg.textContent="✅ Données envoyées.";
+    btn.disabled=false;
+  }).catch(err=>{
+    msg.style.color="var(--a)";
+    msg.textContent="❌ Échec de l'envoi : "+err.message;
+    btn.disabled=false;
+  });
+}
+
+function restart(){
+  if(!confirm("Démarrer une nouvelle évaluation ? Les données actuelles seront effacées.")) return;
+  state.ident={}; state.dpe=""; state.answers={};
+  step=0; render();
+}
+
+/* =================== NAVIGATION =================== */
+function refreshNav(){
+  const nav = document.getElementById("nav");
+  const prev = document.getElementById("btnPrev");
+  const next = document.getElementById("btnNext");
+  if(step===TOTAL_STEPS-1){ // recap : masquer la nav
+    nav.style.display="none";
+    return;
+  }
+  nav.style.display="flex";
+  prev.disabled = (step===0);
+  next.textContent = (step===CRITERIA.length) ? "Voir le bilan →" : "Suivant →";
+}
+
+function go(dir){
+  const n = step+dir;
+  if(n<0 || n>TOTAL_STEPS-1) return;
+  step = n;
+  render();
+}
+
+/* =================== INIT =================== */
+// pré-remplir la date du jour
+state.ident.date = new Date().toISOString().slice(0,10);
+render();
+</script>
+</body>
+</html>
