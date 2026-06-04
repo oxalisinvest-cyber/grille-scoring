@@ -426,7 +426,7 @@ function renderRecap(){
   h += `</div>`;
 
   // enregistrement
-  const url = localStorage.getItem("gscoring_url")||"";
+  const url = localStorage.getItem("gscoring_url")||DEFAULT_URL;
   h += `<div class="save-area">
     <button class="btn btn-save" id="btnSave" onclick="saveData()">💾 Enregistrer</button>
     <div id="savemsg"></div>
@@ -443,6 +443,9 @@ function renderRecap(){
 }
 
 /* =================== ENREGISTREMENT =================== */
+// URL Google Apps Script pré-remplie (modifiable via le champ de configuration)
+const DEFAULT_URL = "https://script.google.com/macros/s/AKfycbxTGEClPCuu6BHGyEWZs-chN16BB3mdZH5PCcdJsFB6s09_tUab7LlsUgeRYjidTioVhQ/exec";
+
 function buildPayload(){
   const sA=axisScore("A"), sB=axisScore("B"), sC=axisScore("C"), sD=axisScore("D");
   const t=sA+sB+sC+sD;
@@ -470,7 +473,7 @@ function buildPayload(){
 }
 
 function saveData(){
-  const url = (localStorage.getItem("gscoring_url")||"").trim();
+  const url = (localStorage.getItem("gscoring_url")||DEFAULT_URL).trim();
   const msg = document.getElementById("savemsg");
   const btn = document.getElementById("btnSave");
   if(!url){
